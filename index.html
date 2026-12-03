@@ -7,8 +7,8 @@
 <header><div class="nav"><div class="logo">DLS <b>HUB</b><small>ANIME FOOTBALL UNIVERSE</small></div><nav><button onclick="show('home')">Home</button><button onclick="show('members')">Members</button><button onclick="show('matches')">Matches</button><button onclick="show('players')">Player cards</button></nav></div></header>
 <main>
 <section id="home"><div class="hero"><div class="eyebrow">WELCOME TO YOUR FOOTBALL UNIVERSE</div><h1>ONE CREW.<br><span>ONE PITCH.</span></h1><p>An anime-inspired DLS hub for your crew. Explore member profiles, see squad lineup pictures, save match screenshots and browse custom cards featuring real footballer photos.</p><div class="actions"><button class="primary" onclick="show('members')">Meet the crew ↗</button><button class="pink" onclick="show('matches')">Record a match</button></div></div>
-<div class="stats"><div class="stat"><small>Members</small><strong id="mc">10</strong></div><div class="stat"><small>Matches played</small><strong id="xc">0</strong></div><div class="stat"><small>Wins (Player 1)</small><strong id="wc">0</strong></div><div class="stat"><small>Player cards</small><strong>30</strong></div></div>
-<div class="section"><div class="head"><div><div class="eyebrow">THE STARTING LINE-UP</div><h2>Your crew</h2></div><button onclick="show('members')">All members →</button></div><div class="grid" id="homeMembers"></div></div>
+<div class="panel" style="margin-top:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><b>Live community results</b><div class="muted" style="font-size:12px">Match records sync across everyone’s devices after cloud setup.</div></div><div id="cloudStatus" class="tag">CLOUD NOT CONFIGURED</div></div><div class="stats"><div class="stat"><small>Members</small><strong id="mc">10</strong></div><div class="stat"><small>Matches played</small><strong id="xc">0</strong></div><div class="stat"><small>Wins (Player 1)</small><strong id="wc">0</strong></div><div class="stat"><small>Player cards</small><strong>30</strong></div></div>
+<div class="section"><div class="head"><div><div class="eyebrow">LEADERBOARD</div><h2>Top players</h2><p class="muted">Ranked by wins, then goal difference.</p></div></div><div class="panel tablewrap" id="leaderboard"></div></div><div class="section"><div class="head"><div><div class="eyebrow">LATEST RESULTS</div><h2>Recent matches</h2></div><button onclick="show('matches')">All matches →</button></div><div class="panel tablewrap" id="homeResults"></div></div><div class="section"><div class="head"><div><div class="eyebrow">THE STARTING LINE-UP</div><h2>Your crew</h2></div><button onclick="show('members')">All members →</button></div><div class="grid" id="homeMembers"></div></div>
 <div class="section"><div class="head"><div><div class="eyebrow">FOOTBALL ICONS</div><h2>Featured cards</h2></div><button onclick="show('players')">Collection →</button></div><div class="cards" id="homeCards"></div></div></section>
 <section id="members" class="hidden"><div class="head"><div><div class="eyebrow">YOUR TEAMMATES & RIVALS</div><h2>Member profiles</h2><p class="muted">Click a profile, then edit it to add a favourite team, favourite player, squad lineup picture and bio.</p></div></div><div class="grid" id="memberGrid"></div></section>
 <section id="matches" class="hidden"><div class="head"><div><div class="eyebrow">RIVALRIES LIVE HERE</div><h2>Match tracker</h2></div></div><div class="panel"><h3>Record a match</h3><form id="matchForm" class="formgrid"><div><label>Player 1</label><select id="a" required></select></div><div><label>Player 2</label><select id="b" required></select></div><div><label>Date</label><input id="date" type="date" required></div><div><label>Competition</label><select id="type"><option>Friendly</option><option>League</option><option>Tournament</option><option>Other</option></select></div><div><label>Player 1 score</label><input id="sa" type="number" min="0" max="99" required></div><div><label>Player 2 score</label><input id="sb" type="number" min="0" max="99" required></div><div class="full"><label>Match screenshot (optional)</label><input id="matchImage" type="file" accept="image/*"><img id="matchPreview" class="preview hidden" alt="Match screenshot preview"><p class="muted">Upload a screenshot of the match result. It will be resized to help save browser storage.</p></div><div class="full"><label>Notes</label><input id="note" maxlength="120" placeholder="Optional match highlights"></div><div class="full"><button class="primary">Save match</button></div></form></div><div class="section"><div class="head"><h2>Match history</h2><button class="danger" onclick="clearMatches()">Clear history</button></div><div class="panel tablewrap" id="history"></div></div></section>
@@ -16,7 +16,71 @@
 </main><footer>DLS HUB is an independent fan-made project, not affiliated with First Touch Games, anime studios, clubs or players. Member profiles, squad pictures, match screenshots and match records are saved in this browser on this device. Real player photos require an internet connection.</footer>
 <div class="modal" id="profileModal" onclick="if(event.target===this)closeProfile()"><div class="modalbox"><div class="modalhead"><div><div class="eyebrow">MEMBER PROFILE</div><h2 id="profileTitle"></h2></div><button onclick="closeProfile()">✕</button></div><div id="profileBody"></div><div class="profile-actions"><button class="primary" id="editButton">Edit profile</button><button onclick="closeProfile()">Close</button></div></div></div>
 <div class="modal" id="editModal" onclick="if(event.target===this)closeEdit()"><div class="modalbox"><div class="modalhead"><h2 id="editTitle">Edit profile</h2><button onclick="closeEdit()">✕</button></div><form id="editForm" class="formgrid"><input id="editId" type="hidden"><div><label>Favourite team</label><input id="team" placeholder="e.g. Real Madrid"></div><div><label>Favourite player</label><input id="fav" placeholder="e.g. Messi"></div><div class="full"><label>Squad lineup picture</label><input id="squadImage" type="file" accept="image/*"><img id="squadPreview" class="preview hidden" alt="Squad lineup preview"><p class="muted">Upload a screenshot or picture showing the member's DLS team lineup.</p><button type="button" class="danger" id="removeSquadImage">Remove squad picture</button></div><div class="full"><label>Squad player names (optional)</label><textarea id="squad" rows="2" placeholder="Courtois, Van Dijk, Bellingham, Mbappé..."></textarea></div><div class="full"><label>About this member</label><textarea id="bio" rows="2" maxlength="180" placeholder="Short bio..."></textarea></div><div class="full"><button class="primary">Save profile</button></div></form></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+/* CLOUD SETUP:
+   Create a Firebase project, add a Web App, enable Anonymous sign-in,
+   create Firestore, paste the Web App config below, and publish the rules
+   included in the setup notes supplied with this website.
+*/
+const FIREBASE_CONFIG = {
+  apiKey: "PASTE_YOUR_FIREBASE_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  appId: "PASTE_YOUR_FIREBASE_APP_ID"
+};
+let cloudDb=null, cloudReady=false;
+function setCloudStatus(message, good=false) {
+  const el=document.getElementById('cloudStatus');
+  if(el){el.textContent=message;el.style.color=good?'#65efad':'#ffdc7a';}
+}
+async function startCloudSync(){
+  const configured=FIREBASE_CONFIG.apiKey.startsWith('AIza') &&
+    FIREBASE_CONFIG.projectId!=='YOUR_PROJECT_ID' &&
+    FIREBASE_CONFIG.appId!=='PASTE_YOUR_FIREBASE_APP_ID';
+  if(!configured || !window.firebase){setCloudStatus('CLOUD NOT CONFIGURED');return;}
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    await firebase.auth().signInAnonymously();
+    cloudDb=firebase.firestore();
+    cloudReady=true;
+    setCloudStatus('CONNECTING…');
+    let firstSnapshot=true;
+    const previouslySaved=[...matches];
+    cloudDb.collection('dlsHubMatches').orderBy('date','desc').onSnapshot(async snapshot=>{
+      if(firstSnapshot && snapshot.empty && previouslySaved.length){
+        firstSnapshot=false;
+        for(const oldMatch of previouslySaved){
+          const shared={...oldMatch}; delete shared.image;
+          await cloudDb.collection('dlsHubMatches').doc(oldMatch.id).set(shared);
+        }
+        return;
+      }
+      firstSnapshot=false;
+      matches=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+      try{localStorage.setItem(KEY,JSON.stringify({members,matches}));}catch(e){}
+      setCloudStatus('LIVE — SHARED WITH EVERYONE',true);
+      render();
+    },err=>{setCloudStatus('SYNC ERROR — CHECK FIREBASE');console.error(err);});
+  }catch(err){setCloudStatus('CLOUD CONNECTION FAILED');console.error(err);}
+}
+async function publishMatch(match){
+  if(!cloudReady || !cloudDb) return;
+  try{
+    const shared={...match};
+    delete shared.image; // screenshots remain local to the device that uploaded them
+    await cloudDb.collection('dlsHubMatches').doc(match.id).set(shared);
+  }catch(err){setCloudStatus('UPLOAD FAILED — CHECK FIREBASE');console.error(err);alert('Saved on this device, but sharing failed. Check Firebase setup and internet connection.');}
+}
+async function removeSharedMatch(id){
+  if(!cloudReady || !cloudDb) return;
+  try{await cloudDb.collection('dlsHubMatches').doc(id).delete();}
+  catch(err){setCloudStatus('DELETE FAILED — CHECK FIREBASE');console.error(err);}
+}
+
 const KEY='dlshub_custom_anime_v3',names=['Lewis','Rodney','Morgan','Alex','Prince','Ryan','Mbeumo','Louis','Edger','Victor'],colors=['#ff65c8','#5ce8ff','#a78bfa','#ff9d5c','#65efad','#f472b6','#60a5fa','#facc15','#fb7185','#34d399'];let old={};try{old=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}let members=names.map((n,i)=>({...{id:'u'+i,name:n,color:colors[i],team:'',fav:'',squad:[],squadImage:'',bio:''},...(old.members||[]).find(x=>x.id==='u'+i)})),matches=old.matches||[];
 const players=[
 ['Lionel Messi','Inter Miami','RW',98,'🐐',91,96,99,'Lionel Messi'],
@@ -58,7 +122,30 @@ function playerCard(p,i,prefix){return `<div class="pcard"><div style="display:f
 function loadPlayerPhotos(){players.forEach(async(p,i)=>{['home','collection'].forEach(prefix=>{let el=$(prefix+'-photo-'+i);if(!el||el.dataset.loaded)return;el.dataset.loaded='1';(async()=>{try{let url='https://en.wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=420&titles='+encodeURIComponent(p[8])+'&origin=*';let r=await fetch(url);let j=await r.json();let page=Object.values(j.query.pages)[0];if(page?.thumbnail?.source){el.src=page.thumbnail.source}else{el.alt=p[0]+' photo unavailable'}}catch(e){el.alt=p[0]+' photo needs internet connection'}})()})})}
 function outcome(m){return m.sa>m.sb?'Win':m.sa<m.sb?'Loss':'Draw'}
 function fillSelects(){['a','b'].forEach(id=>{let v=$(id).value;$(id).innerHTML=members.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('');if(members.some(m=>m.id===v))$(id).value=v});if(members.length>1&&$('a').value===$('b').value)$('b').selectedIndex=1}
-function render(){ $('mc').textContent=members.length;$('xc').textContent=matches.length;$('wc').textContent=matches.filter(m=>outcome(m)==='Win').length;$('homeMembers').innerHTML=members.slice(0,3).map(memberCard).join('');$('memberGrid').innerHTML=members.map(memberCard).join('');$('homeCards').innerHTML=players.slice(0,4).map((p,i)=>playerCard(p,i,'home')).join('');$('playerGrid').innerHTML=players.map((p,i)=>playerCard(p,i,'collection')).join('');$('history').innerHTML=matches.length?`<table><tr><th>Date</th><th>Match</th><th>Score</th><th>Result for player 1</th><th>Type</th><th>Screenshot</th><th></th></tr>${[...matches].sort((x,y)=>y.date.localeCompare(x.date)).map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(members.find(x=>x.id===m.a)?.name||'?')} vs ${esc(members.find(x=>x.id===m.b)?.name||'?')}</td><td><b>${m.sa} - ${m.sb}</b></td><td class="${outcome(m).toLowerCase()}">${outcome(m)}</td><td>${esc(m.type)}</td><td>${m.image?`<a href="${m.image}" target="_blank"><img class="screenshot" src="${m.image}" alt="Match screenshot"></a>`:'—'}</td><td><button class="danger" onclick="deleteMatch('${m.id}')">Delete</button></td></tr>`).join('')}</table>`:'<div class="empty">No matches recorded yet. Start the rivalry!</div>';fillSelects();loadPlayerPhotos()}
+function render(){
+ $('mc').textContent=members.length;
+ $('xc').textContent=matches.length;
+ $('wc').textContent=matches.filter(m=>outcome(m)==='Win').length;
+ $('homeMembers').innerHTML=members.slice(0,3).map(memberCard).join('');
+ $('memberGrid').innerHTML=members.map(memberCard).join('');
+ $('homeCards').innerHTML=players.slice(0,4).map((p,i)=>playerCard(p,i,'home')).join('');
+ $('playerGrid').innerHTML=players.map((p,i)=>playerCard(p,i,'collection')).join('');
+ const standings=members.map(m=>{
+   const played=matches.filter(x=>x.a===m.id||x.b===m.id);
+   let wins=0,draws=0,losses=0,gf=0,ga=0;
+   played.forEach(x=>{
+     const isA=x.a===m.id,forGoals=isA?x.sa:x.sb,against=isA?x.sb:x.sa;
+     gf+=forGoals;ga+=against;
+     if(forGoals>against)wins++;else if(forGoals===against)draws++;else losses++;
+   });
+   return {...m,played:played.length,wins,draws,losses,gf,ga,gd:gf-ga};
+ }).sort((a,b)=>b.wins-a.wins||b.gd-a.gd||b.gf-a.gf||a.name.localeCompare(b.name));
+ $('leaderboard').innerHTML=standings.length?`<table><tr><th>#</th><th>Member</th><th>MP</th><th>W</th><th>D</th><th>L</th><th>GD</th></tr>${standings.map((m,i)=>`<tr><td>${i===0&&m.wins>0?'🏆':i+1}</td><td><b>${esc(m.name)}</b></td><td>${m.played}</td><td class="win"><b>${m.wins}</b></td><td>${m.draws}</td><td class="loss">${m.losses}</td><td>${m.gd>0?'+':''}${m.gd}</td></tr>`).join('')}</table>`:'<div class="empty">No members yet.</div>';
+ const recent=[...matches].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
+ $('homeResults').innerHTML=recent.length?`<table><tr><th>Date</th><th>Match</th><th>Score</th><th>Competition</th></tr>${recent.map(m=>`<tr><td>${esc(m.date||'')}</td><td>${esc(members.find(x=>x.id===m.a)?.name||'?')} vs ${esc(members.find(x=>x.id===m.b)?.name||'?')}</td><td><b>${m.sa} - ${m.sb}</b></td><td>${esc(m.type||'Friendly')}</td></tr>`).join('')}</table>`:'<div class="empty">Match results will appear here when matches are recorded.</div>';
+ $('history').innerHTML=matches.length?`<table><tr><th>Date</th><th>Match</th><th>Score</th><th>Result for player 1</th><th>Type</th><th>Screenshot</th><th></th></tr>${[...matches].sort((x,y)=>(y.date||'').localeCompare(x.date||'')).map(m=>`<tr><td>${esc(m.date)}</td><td>${esc(members.find(x=>x.id===m.a)?.name||'?')} vs ${esc(members.find(x=>x.id===m.b)?.name||'?')}</td><td><b>${m.sa} - ${m.sb}</b></td><td class="${outcome(m).toLowerCase()}">${outcome(m)}</td><td>${esc(m.type||'Friendly')}</td><td>${m.image?`<a href="${m.image}" target="_blank"><img class="screenshot" src="${m.image}" alt="Match screenshot"></a>`:'—'}</td><td><button class="danger" onclick="deleteMatch('${m.id}')">Delete</button></td></tr>`).join('')}</table>`:'<div class="empty">No matches recorded yet. Start the rivalry!</div>';
+ fillSelects();loadPlayerPhotos();
+}
 function openProfile(id){let m=members.find(x=>x.id===id);$('profileTitle').textContent=m.name;$('profileBody').innerHTML=`<div class="mtop" style="margin:15px 0"><div class="avatar" style="--c:${m.color}">${esc(initial(m.name))}</div><div><div class="tag">DLS HUB MEMBER</div><b>${esc(m.name)}</b></div></div><div class="detail"><h4>Favourite team</h4>${esc(m.team||'Not added yet')}</div><div class="detail"><h4>Favourite player</h4>${esc(m.fav||'Not added yet')}</div><div class="detail"><h4>Squad lineup picture</h4>${m.squadImage?`<img class="preview" src="${m.squadImage}" alt="${esc(m.name)} squad lineup">`:'<span class="muted">No squad picture uploaded yet.</span>'}</div><div class="detail"><h4>Squad players</h4>${m.squad.length?`<div class="squad">${m.squad.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'<span class="muted">No player names added.</span>'}</div><div class="detail"><h4>About</h4>${esc(m.bio||'No bio added yet.')}</div>`;$('editButton').onclick=()=>editProfile(id);$('profileModal').classList.add('show')}
 function closeProfile(){$('profileModal').classList.remove('show')}function editProfile(id){let m=members.find(x=>x.id===id);$('editId').value=id;$('editTitle').textContent='Edit '+m.name;$('team').value=m.team;$('fav').value=m.fav;$('squad').value=m.squad.join(', ');$('bio').value=m.bio;$('squadPreview').src=m.squadImage||'';$('squadPreview').classList.toggle('hidden',!m.squadImage);$('editModal').classList.add('show')}function closeEdit(){$('editModal').classList.remove('show')}
 function compressImage(file,maxW=1100,maxH=850,quality=.68){return new Promise((resolve,reject)=>{let reader=new FileReader();reader.onload=()=>{let img=new Image();img.onload=()=>{let scale=Math.min(1,maxW/img.width,maxH/img.height),c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality))};img.onerror=reject;img.src=reader.result};reader.onerror=reject;reader.readAsDataURL(file)})}
@@ -66,7 +153,7 @@ $('squadImage').addEventListener('change',async e=>{let f=e.target.files[0];if(!
 $('removeSquadImage').addEventListener('click',()=>{$('squadPreview').src='';$('squadPreview').classList.add('hidden');$('squadPreview').dataset.pending='REMOVE'});
 $('editForm').addEventListener('submit',e=>{e.preventDefault();let m=members.find(x=>x.id===$('editId').value);m.team=$('team').value.trim();m.fav=$('fav').value.trim();m.squad=$('squad').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,30);m.bio=$('bio').value.trim();if($('squadPreview').dataset.pending==='REMOVE')m.squadImage='';else if($('squadPreview').dataset.pending)m.squadImage=$('squadPreview').dataset.pending;delete $('squadPreview').dataset.pending;save();closeEdit();openProfile(m.id)});
 $('matchImage').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let data=await compressImage(f,1200,900,.62);$('matchPreview').src=data;$('matchPreview').classList.remove('hidden');$('matchPreview').dataset.pending=data}catch(e){alert('Could not read that screenshot.')}});
-$('matchForm').addEventListener('submit',e=>{e.preventDefault();if($('a').value===$('b').value){alert('Choose two different members.');return}matches.push({id:Date.now().toString(),a:$('a').value,b:$('b').value,date:$('date').value,sa:+$('sa').value,sb:+$('sb').value,type:$('type').value,note:$('note').value,image:$('matchPreview').dataset.pending||''});e.target.reset();$('date').value=new Date().toISOString().slice(0,10);$('matchPreview').src='';$('matchPreview').classList.add('hidden');delete $('matchPreview').dataset.pending;save()});
-function deleteMatch(id){if(confirm('Delete this match?')){matches=matches.filter(x=>x.id!==id);save()}}function clearMatches(){if(confirm('Clear all match history and screenshots?')){matches=[];save()}}
-$('date').value=new Date().toISOString().slice(0,10);render();
+$('matchForm').addEventListener('submit',e=>{e.preventDefault();if($('a').value===$('b').value){alert('Choose two different members.');return}matches.push({id:Date.now().toString()+'-'+Math.random().toString(36).slice(2,8),a:$('a').value,b:$('b').value,date:$('date').value,sa:+$('sa').value,sb:+$('sb').value,type:$('type').value,note:$('note').value,image:$('matchPreview').dataset.pending||''});e.target.reset();$('date').value=new Date().toISOString().slice(0,10);$('matchPreview').src='';$('matchPreview').classList.add('hidden');delete $('matchPreview').dataset.pending;const added=matches[matches.length-1];save();publishMatch(added)});
+function deleteMatch(id){if(confirm('Delete this match?')){matches=matches.filter(x=>x.id!==id);save();removeSharedMatch(id)}}function clearMatches(){if(confirm('Clear all match history and screenshots?')){const ids=matches.map(x=>x.id);matches=[];save();ids.forEach(removeSharedMatch)}}
+$('date').value=new Date().toISOString().slice(0,10);render();startCloudSync();
 </script></body></html>
